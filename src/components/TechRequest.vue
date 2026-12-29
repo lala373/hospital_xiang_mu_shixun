@@ -1,0 +1,231 @@
+<template>
+  <div class="page-card">
+    <physician-patient-bar :register-id="registerId" @change="onPatientChange" />
+
+    <el-alert
+      v-if="!registerId"
+      title="请先在上方选择患者，再进行申请开立。"
+      type="info"
+      :closable="false"
+      show-icon
+      style="margin-bottom: 16px"
+    />
+
+    <el-card shadow="never" style="margin-bottom: 16px">
+      <div slot="header" class="card-header">
+        <span class="card-title">{{ type }}项目检索</span>
+        <span class="card-tip">输入编码或名称检索医技项目（最多显示 20 条）</span>
+      </div>
+      <el-form :inline="true" :model="searchQuery" size="small" class="search-form">
+        <el-form-item label="项目编码">
+          <el-input v-model.trim="searchQuery.tech_code" placeholder="请输入项目编码" clearable @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item label="项目名称">
+          <el-input v-model.trim="searchQuery.tech_name" placeholder="请输入项目名称" clearable @keyup.enter.native="search" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" @click="search">查询</el-button>
+          <el-button icon="el-icon-refresh" @click="resetSearch">重置</el-button>
+        </el-form-item>
+      </el-form>
+      <el-table v-loading="loading" :data="searchList" border stripe max-height="320">
+        <el-table-column prop="tech_code" label="项目编码" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="tech_name" label="项目名称" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="tech_format" label="规格" width="130" show-overflow-tooltip />
+        <el-table-column label="价格" width="90" align="right">
+          <template slot-scope="scope">¥{{ formatMoney(scope.row.tech_price) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" align="center">
+          <template slot-scope="scope">
+            <el-button type="primary" size="mini" icon="el-icon-plus" @click="addItem(scope.row)">选择</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never">
+      <div slot="header" class="card-header">
+        <span class="card-title">已选择的{{ type }}项目（{{ selectedList.length }}）</span>
+        <span class="card-tip">确认项目后填写申请信息并提交，提交后状态为“已开立”</span>
+      </div>
+
+      <el-table :data="selectedList" border stripe empty-text="暂未选择项目，请从上方检索结果中添加">
+        <el-table-column prop="tech_code" label="项目编码" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="tech_name" label="项目名称" min-width="240" show-overflow-tooltip />
+        <el-table-column prop="tech_format" label="规格" width="130" />
+        <el-table-column label="价格" width="90" align="right">
+          <template slot-scope="scope">¥{{ formatMoney(scope.row.tech_price) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90" align="center">
+          <template slot-scope="scope">
+            <el-button type="danger" size="mini" plain icon="el-icon-delete" @click="removeItem(scope.$index)">移除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <el-form :model="form" label-width="110px" size="small" style="margin-top: 18px; max-width: 760px">
+        <el-form-item :label="fieldLabels.info">
+          <el-input v-model="form.info" type="textarea" :rows="2" :placeholder="'请输入' + fieldLabels.info" />
+        </el-form-item>
+        <el-form-item :label="fieldLabels.position">
+          <el-input v-model="form.position" :placeholder="'请输入' + fieldLabels.position" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注（可选）" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="submitting" :disabled="!registerId || selectedList.length === 0" @click="submit">
+            提交{{ type }}申请
+          </el-button>
+          <el-button @click="selectedList = []">清空已选</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<script>
+import qs from 'qs'
+import PhysicianPatientBar from './PhysicianPatientBar.vue'
+import physicianPage from '../mixins/physician-page'
+import { OUT_URL, formatMoney } from '../utils'
+
+export default {
+  name: 'TechRequest',
+  components: { PhysicianPatientBar },
+  mixins: [physicianPage],
+  props: {
+    type: {
+      type: String,
+      default: '检查'
+    }
+  },
+  data () {
+    return {
+      loading: false,
+      submitting: false,
+      searchQuery: { tech_code: '', tech_name: '' },
+      searchList: [],
+      selectedList: [],
+      form: { info: '', position: '', remark: '' }
+    }
+  },
+  computed: {
+    searchUrl () {
+      if (this.type === '检查') return '/getCheck'
+      if (this.type === '检验') return '/getInspection'
+      return '/getDisposal'
+    },
+    addUrl () {
+      if (this.type === '检查') return '/addCheckRequest'
+      if (this.type === '检验') return '/addInspectionRequest'
+      return '/addDisposalRequest'
+    },
+    fieldLabels () {
+      if (this.type === '检查') {
+        return { info: '检查目的/说明', position: '检查部位', remark: '备注' }
+      }
+      if (this.type === '检验') {
+        return { info: '目的要求', position: '检验部位', remark: '备注' }
+      }
+      return { info: '处置说明', position: '处置部位', remark: '备注' }
+    },
+    fieldKeys () {
+      if (this.type === '检查') {
+        return { info: 'check_info', position: 'check_position', remark: 'check_remark' }
+      }
+      if (this.type === '检验') {
+        return { info: 'inspection_info', position: 'inspection_position', remark: 'inspection_remark' }
+      }
+      return { info: 'disposal_info', position: 'disposal_position', remark: 'disposal_remark' }
+    }
+  },
+  mounted () {
+    this.search()
+  },
+  methods: {
+    formatMoney,
+    afterPatientChange () {
+      // 切换患者不强制清空已选项目，由医生确认后手工提交
+    },
+    search () {
+      this.loading = true
+      this.$http.get(OUT_URL + this.searchUrl, { params: this.searchQuery }).then(resp => {
+        this.searchList = resp.data || []
+      }).catch(() => {
+        this.$message.error('加载' + this.type + '项目失败')
+      }).finally(() => {
+        this.loading = false
+      })
+    },
+    resetSearch () {
+      this.searchQuery = { tech_code: '', tech_name: '' }
+      this.search()
+    },
+    addItem (row) {
+      if (this.selectedList.some(item => item.id === row.id)) {
+        this.$message.info('该项目已经在申请列表中')
+        return
+      }
+      this.selectedList.push(Object.assign({}, row))
+    },
+    removeItem (index) {
+      this.selectedList.splice(index, 1)
+    },
+    submit () {
+      if (!this.registerId) {
+        this.$message.warning('请先选择患者')
+        return
+      }
+      if (this.selectedList.length === 0) {
+        this.$message.warning('请先选择' + this.type + '项目')
+        return
+      }
+      const payload = {
+        register_id: this.registerId,
+        medical_technology_ids: this.selectedList.map(item => item.id)
+      }
+      payload[this.fieldKeys.info] = this.form.info
+      payload[this.fieldKeys.position] = this.form.position
+      payload[this.fieldKeys.remark] = this.form.remark
+      this.submitting = true
+      this.$http.post(OUT_URL + this.addUrl, qs.stringify(payload, { arrayFormat: 'repeat' }), {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+      }).then(resp => {
+        const data = resp.data || {}
+        if (data.status === 'error') {
+          this.$message.error(data.msg || '提交失败')
+        } else {
+          this.$message.success(data.msg || '保存成功')
+          this.selectedList = []
+          this.form = { info: '', position: '', remark: '' }
+        }
+      }).catch(() => {
+        this.$message.error(this.type + '申请提交失败，请检查 8092 后端')
+      }).finally(() => {
+        this.submitting = false
+      })
+    }
+  }
+}
+</script>
+
+<style scoped>
+.page-card {
+  min-height: 100%;
+}
+.card-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.card-title {
+  font-size: 17px;
+  font-weight: bold;
+  color: #303133;
+}
+.card-tip {
+  font-size: 13px;
+  color: #909399;
+}
+</style>
