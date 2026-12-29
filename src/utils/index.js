@@ -1,5 +1,9 @@
-export const DRUG_URL = process.env.VUE_APP_DRUG_URL || 'http://localhost:8091'
-export const OUT_URL = process.env.VUE_APP_OUT_URL || 'http://localhost:8092'
+const CURRENT_HOST = (typeof window !== 'undefined' && window.location && window.location.hostname)
+  ? window.location.hostname
+  : 'localhost'
+
+export const DRUG_URL = process.env.VUE_APP_DRUG_URL || 'http://' + CURRENT_HOST + ':8091'
+export const OUT_URL = process.env.VUE_APP_OUT_URL || 'http://' + CURRENT_HOST + ':8092'
 
 export function formatTime (value) {
   if (!value) return ''

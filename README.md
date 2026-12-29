@@ -13,39 +13,65 @@
 
 ## 环境要求
 
-- Node.js 14
+- Node.js 14 或更高版本（建议 Node.js 14）
 - npm
+- 已启动后端服务：药房 8091、门诊 8092（后端仓库：`https://github.com/lala373/hospital_yun.git`）
+- 已导入 MySQL 数据库 `his01`（后端仓库 `db/his01_init.sql`）
 
-## 启动方式
+## 组员快速运行（3 步）
+
+1. 获取前端代码并进入目录：
+
+```powershell
+git clone https://github.com/lala373/hospital_xiang_mu_shixun.git
+cd hospital_xiang_mu_shixun
+```
+
+> 本仓库为私有仓库，需要仓库管理员先在 GitHub 仓库的 `Settings → Collaborators` 中把组员加入协作者。
+
+2. 启动前端（任选一种）：
+
+- **Windows 双击启动（推荐）**：双击仓库根目录下的 `start-frontend.bat`，脚本会自动安装依赖并启动。
+- **命令行启动**：
 
 ```powershell
 npm install
 npm run serve
 ```
 
-浏览器访问：<http://localhost:8080>
+3. 浏览器访问：<http://localhost:8080>
 
-生产构建：
+> 启动前请先运行后端的 `init-db.bat`（首次）和 `start-backend.bat`，确保 8091、8092 端口已启动。
+
+## 后端地址配置
+
+接口地址集中定义在 `src/utils/index.js`，默认会自动跟随当前浏览器访问的主机名：
+
+- 本机访问 `http://localhost:8080` → 接口为 `http://localhost:8091`、`http://localhost:8092`
+- 局域网访问 `http://192.168.x.x:8080` → 接口自动变为 `http://192.168.x.x:8091`、`http://192.168.x.x:8092`
+- 如需手动指定，可在启动前设置环境变量 `VUE_APP_DRUG_URL`、`VUE_APP_OUT_URL`
+
+启动前请确保后端两个服务已运行：
+
+- 药房服务：`8091`
+- 门诊服务：`8092`
+
+## 局域网共享给同一 WiFi 下的组员
+
+1. 启动后端两个服务和前端 `npm run serve`（`vue.config.js` 已配置 `host: '0.0.0.0'`）。
+2. 查看本机 IPv4 地址：`ipconfig`。
+3. 同一局域网的同学访问 `http://你的IPv4地址:8080`。
+4. 如果无法访问，请在 Windows 防火墙中允许 Node.js / Java 通过，或放行 TCP 端口 `8080、8091、8092`。
+
+> 不同网络（不在同一 WiFi）需要公网穿透或云服务器，当前默认方案仅覆盖本机运行和同局域网访问。
+
+## 生产构建
 
 ```powershell
 npm run build
 ```
 
 构建产物输出到 `dist/`。
-
-## 后端地址配置
-
-接口地址集中定义在 `src/utils/index.js`：
-
-```js
-export const DRUG_URL = process.env.VUE_APP_DRUG_URL || 'http://localhost:8091'
-export const OUT_URL = process.env.VUE_APP_OUT_URL || 'http://localhost:8092'
-```
-
-启动前请确保后端两个服务已运行：
-
-- 药房服务：`8091`
-- 门诊服务：`8092`
 
 ## 演示账号
 
@@ -70,8 +96,14 @@ export const OUT_URL = process.env.VUE_APP_OUT_URL || 'http://localhost:8092'
 - 处置管理：处置申请、处置患者录入、处置结果录入、处置管理
 - 药房管理：门诊发药、药库查询、门诊退药、药房交易记录
 
+## 常见问题
+
+- **登录提示 8091 端口后端不可用**：先启动后端 `start-backend.bat`，确认 MySQL 服务已启动且已导入 `his01`。
+- **候诊、发药、医技列表为空**：列表按“当天”过滤，种子数据日期可能较早；用 `挂号` 账号新建当天挂号即可。
+- **npm install 很慢或失败**：检查网络，或切换 npm 镜像后重试。
+- **页面样式异常**：删除 `node_modules` 后重新 `npm install`，再刷新浏览器。
+
 ## 说明
 
 - 登录页支持点击演示账号快速填充。
-- 患者候诊、发药、医技待执行等列表按“当天”过滤；种子数据日期较早时列表可能为空，演示时可先用 `挂号` 账号新建当天挂号。
 - 当前密码为本地演示用明文密码，仅适合教学环境使用。
