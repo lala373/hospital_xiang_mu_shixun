@@ -83,11 +83,21 @@
         <!-- 右侧业务内容 -->
         <el-main>
 
-          <h3>{{ page || '请选择左侧菜单' }}</h3>
+          <!-- 检查申请查看页面 -->
+          <CheckApply
+            v-if="page === '检查管理 / 检查申请查看'"
+          />
 
-          <p v-if="page">
-            该页面尚未接入业务接口。
-          </p>
+          <!-- 其他尚未开发的页面 -->
+          <template v-else>
+
+            <h3>{{ page || '请选择左侧菜单' }}</h3>
+
+            <p v-if="page">
+              该页面尚未接入业务接口。
+            </p>
+
+          </template>
 
         </el-main>
 
@@ -100,6 +110,7 @@
 <script>
 import axios from 'axios'
 import { menusFor } from './config/menus'
+import CheckApply from './views/check/CheckApply.vue'
 
 // 刷新页面时恢复登录信息
 function restoreUser() {
@@ -121,6 +132,9 @@ function restoreUser() {
 export default {
   name: 'App',
 
+  components: {
+    CheckApply
+  },
   data() {
     return {
       username: '',
