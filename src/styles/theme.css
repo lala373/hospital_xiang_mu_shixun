@@ -1,18 +1,26 @@
 /* =========================================================
-   云医院 HIS · 全局视觉主题
+   云医院 HIS · Soft Cyan-Blue 医疗主题
+   风格：柔和青蓝主色 + 白色界面 + 少量低饱和绿色
    仅负责界面美化，不改变任何业务逻辑与接口
    ========================================================= */
 :root {
-  --his-primary: #2f7cf6;
-  --his-primary-deep: #1f5fd6;
-  --his-teal: #14b8a6;
-  --his-ink: #17324d;
-  --his-text: #3b5068;
-  --his-muted: #8496ab;
-  --his-line: #e6eef8;
-  --his-bg: #f3f7fc;
-  --his-card-radius: 16px;
-  --his-shadow: 0 10px 30px rgba(31, 95, 214, 0.08), 0 2px 8px rgba(23, 50, 77, 0.04);
+  --his-primary: #5d9db7;
+  --his-primary-deep: #3f809c;
+  --his-primary-soft: #eaf4f8;
+  --his-cyan: #8fc0d1;
+  --his-green: #86a99a;
+  --his-green-deep: #678b7c;
+  --his-green-soft: #edf5f1;
+  --his-ink: #274450;
+  --his-text: #48616d;
+  --his-muted: #8aa0ab;
+  --his-line: #e1ecf1;
+  --his-line-soft: #edf4f7;
+  --his-bg: #f6fafc;
+  --his-paper: #ffffff;
+  --his-card-radius: 10px;
+  --his-shadow: 0 8px 28px rgba(63, 127, 153, 0.06), 0 1px 3px rgba(39, 68, 80, 0.03);
+  --his-serif: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
 html,
@@ -36,20 +44,20 @@ body {
 
 ::selection {
   color: #fff;
-  background: rgba(47, 124, 246, 0.82);
+  background: rgba(93, 157, 183, 0.82);
 }
 
 /* 滚动条 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c7d7ec;
+  background: #c8dce4;
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a8bfe0;
+  background: #a9c8d5;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -63,40 +71,27 @@ body {
 .page-card > .el-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(220, 232, 247, 0.9);
+  border: 1px solid var(--his-line);
   border-radius: var(--his-card-radius);
+  background: #ffffff;
   box-shadow: var(--his-shadow);
-}
-
-.page-card > .el-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 2;
-  height: 4px;
-  background: linear-gradient(90deg, #2f7cf6 0%, #4f9cf9 45%, #14b8a6 100%);
-}
-
-.page-card > .patient-bar-card::before {
-  display: none;
 }
 
 .el-card {
   border-radius: var(--his-card-radius);
-  border-color: rgba(220, 232, 247, 0.95);
+  border-color: var(--his-line);
+  background: #ffffff;
   box-shadow: var(--his-shadow);
 }
 
 .el-card__header {
-  padding: 18px 22px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  border-bottom: 1px solid #edf3fb;
+  padding: 17px 22px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--his-line-soft);
 }
 
 .el-card__body {
-  padding: 20px 22px;
+  padding: 20px 22px 22px;
 }
 
 /* 卡片标题 */
@@ -109,11 +104,11 @@ body {
 
 .card-title {
   position: relative;
-  padding-left: 15px;
+  padding-left: 14px;
   color: var(--his-ink);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
 }
 
 .card-title::before {
@@ -122,15 +117,15 @@ body {
   top: 50%;
   left: 0;
   width: 4px;
-  height: 18px;
+  height: 17px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #2f7cf6 0%, #14b8a6 100%);
+  background: linear-gradient(180deg, #6ca8c0 0%, #8aaf9f 100%);
   transform: translateY(-50%);
 }
 
 .card-tip {
   color: var(--his-muted);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
@@ -138,9 +133,9 @@ body {
 .search-form {
   margin-bottom: 16px;
   padding: 14px 16px 0;
-  background: #f8fbff;
-  border: 1px solid #edf3fb;
-  border-radius: 12px;
+  background: #f4f9fb;
+  border: 1px solid #e5eff3;
+  border-radius: 8px;
 }
 
 .search-form .el-form-item {
@@ -148,21 +143,22 @@ body {
 }
 
 .search-form .el-form-item__label {
-  color: #50657d;
+  color: #55707d;
   font-weight: 500;
 }
 
 /* 表单控件 */
 .el-form-item__label {
-  color: #4c617a;
+  color: #55707d;
   font-weight: 500;
 }
 
 .el-input__inner,
 .el-textarea__inner {
-  border-color: #dce6f3;
-  border-radius: 8px;
-  color: #2f455e;
+  border-color: #dbe8ee;
+  border-radius: 6px;
+  color: #34515e;
+  background: #ffffff;
   transition: all 0.2s ease;
 }
 
@@ -178,26 +174,26 @@ body {
 
 .el-input__inner:hover,
 .el-textarea__inner:hover {
-  border-color: #a8c7f7;
+  border-color: #aacbd8;
 }
 
 .el-input__inner:focus,
 .el-textarea__inner:focus {
   border-color: var(--his-primary);
-  box-shadow: 0 0 0 3px rgba(47, 124, 246, 0.12);
+  box-shadow: 0 0 0 3px rgba(93, 157, 183, 0.14);
 }
 
 .el-input.is-disabled .el-input__inner {
-  background: #f4f7fb;
-  border-color: #e5edf7;
-  color: #8a9ab0;
+  background: #f4f8fa;
+  border-color: #e5eef2;
+  color: #9aadb6;
 }
 
 .el-input-group__prepend,
 .el-input-group__append {
-  background: #f2f7ff;
-  border-color: #dce6f3;
-  color: #4a73a5;
+  background: #f1f8fa;
+  border-color: #dbe8ee;
+  color: #4c7a8c;
 }
 
 .el-select .el-input.is-focus .el-input__inner {
@@ -212,7 +208,8 @@ body {
 
 .el-radio__inner,
 .el-checkbox__inner {
-  border-color: #c5d5ea;
+  border-color: #c3d7df;
+  background: #ffffff;
 }
 
 .el-radio__input.is-checked .el-radio__inner,
@@ -227,13 +224,19 @@ body {
 }
 
 .el-date-editor .el-range-input {
-  color: #2f455e;
+  color: #34515e;
+  background: transparent;
+}
+
+.el-date-editor.el-input__inner {
+  background: #ffffff;
 }
 
 /* 按钮 */
 .el-button {
-  border-radius: 8px;
+  border-radius: 6px;
   font-weight: 500;
+  letter-spacing: 0.2px;
   transition: all 0.2s ease;
 }
 
@@ -246,123 +249,162 @@ body {
 }
 
 .el-button--primary {
-  background: linear-gradient(135deg, #3d8bfd 0%, #2468e6 100%);
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(47, 124, 246, 0.24);
+  color: #fff;
+  background: #5d9db7;
+  border-color: #5d9db7;
+  box-shadow: 0 4px 12px rgba(93, 157, 183, 0.18);
 }
 
 .el-button--primary:hover,
 .el-button--primary:focus {
-  background: linear-gradient(135deg, #4f98ff 0%, #2f7cf6 100%);
-  border-color: transparent;
-  box-shadow: 0 6px 16px rgba(47, 124, 246, 0.32);
+  color: #fff;
+  background: #4787a2;
+  border-color: #4787a2;
+  box-shadow: 0 6px 16px rgba(71, 135, 162, 0.24);
   transform: translateY(-1px);
 }
 
 .el-button--primary.is-disabled,
 .el-button--primary.is-disabled:hover {
-  background: #a8c8fb;
-  border-color: transparent;
+  background: #b7d4df;
+  border-color: #b7d4df;
   box-shadow: none;
   transform: none;
 }
 
+.el-button--primary.is-plain {
+  color: var(--his-primary-deep);
+  background: #f5fafc;
+  border-color: #b8d4e0;
+  box-shadow: none;
+}
+
+.el-button--primary.is-plain:hover,
+.el-button--primary.is-plain:focus {
+  color: #fff;
+  background: var(--his-primary);
+  border-color: var(--his-primary);
+}
+
 .el-button--success {
-  background: linear-gradient(135deg, #22c7b4 0%, #0f9f91 100%);
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.22);
+  color: #fff;
+  background: #83a897;
+  border-color: #83a897;
+  box-shadow: 0 4px 12px rgba(131, 168, 151, 0.18);
 }
 
 .el-button--success:hover,
 .el-button--success:focus {
-  background: linear-gradient(135deg, #35d5c3 0%, #16b3a3 100%);
-  border-color: transparent;
+  background: #6d9383;
+  border-color: #6d9383;
+  box-shadow: 0 6px 16px rgba(109, 147, 131, 0.22);
   transform: translateY(-1px);
 }
 
+.el-button--success.is-plain {
+  color: #5c7f70;
+  background: #f3f9f6;
+  border-color: #c0d5cb;
+  box-shadow: none;
+}
+
 .el-button--danger {
-  background: linear-gradient(135deg, #ff7a7a 0%, #e65050 100%);
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(230, 80, 80, 0.2);
+  color: #fff;
+  background: #c07f7d;
+  border-color: #c07f7d;
+  box-shadow: 0 4px 12px rgba(192, 127, 125, 0.16);
 }
 
 .el-button--danger:hover,
 .el-button--danger:focus {
-  background: linear-gradient(135deg, #ff8b8b 0%, #ee6060 100%);
-  border-color: transparent;
+  background: #a96967;
+  border-color: #a96967;
 }
 
 .el-button--warning {
-  background: linear-gradient(135deg, #ffb75e 0%, #f39a32 100%);
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(243, 154, 50, 0.2);
+  color: #fff;
+  background: #c2a075;
+  border-color: #c2a075;
+  box-shadow: 0 4px 12px rgba(194, 160, 117, 0.16);
 }
 
 .el-button--warning:hover,
 .el-button--warning:focus {
-  background: linear-gradient(135deg, #ffc377 0%, #f7a746 100%);
-  border-color: transparent;
+  background: #ac8b60;
+  border-color: #ac8b60;
+}
+
+.el-button--warning.is-plain {
+  color: #94744e;
+  background: #fbf7f1;
+  border-color: #e0cdb5;
+  box-shadow: none;
 }
 
 .el-button--info {
-  background: #eef4fc;
-  border-color: #d7e5f8;
-  color: #4f6b8c;
+  color: #50707d;
+  background: #eef5f8;
+  border-color: #d9e7ee;
 }
 
 .el-button--info:hover,
 .el-button--info:focus {
-  background: #e2effd;
-  border-color: #bcd7f8;
-  color: #2f6bc4;
+  color: var(--his-primary-deep);
+  background: #e2f0f5;
+  border-color: #bdd7e2;
 }
 
 .el-button--text {
-  color: var(--his-primary);
+  color: var(--his-primary-deep);
   font-weight: 500;
 }
 
 .el-button--text:hover,
 .el-button--text:focus {
-  color: var(--his-teal);
+  color: #6f9f92;
 }
 
 /* 表格 */
 .el-table {
-  border-radius: 12px;
-  color: #3d536d;
+  border-radius: 8px;
+  color: #405a66;
   font-size: 13px;
+  background: #ffffff;
+}
+
+.el-table::before {
+  background-color: #e8f0f4;
 }
 
 .el-table th.el-table__cell {
   height: 46px;
   padding: 8px 0;
-  color: #3d5a7c;
+  color: #456270;
   font-weight: 600;
-  background: #f3f8ff !important;
-  border-bottom-color: #e3edf9 !important;
+  background: #f1f7fa !important;
+  border-bottom-color: #e2edf2 !important;
 }
 
 .el-table td.el-table__cell {
   padding: 10px 0;
-  border-bottom-color: #edf3fa;
+  border-bottom-color: #edf4f7;
 }
 
 .el-table--border {
-  border-color: #e6eef8;
+  border-color: #e3edf2;
 }
 
 .el-table--border th.el-table__cell,
 .el-table--border td.el-table__cell {
-  border-right-color: #e9f1fb;
+  border-right-color: #e7f0f4;
 }
 
 .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
-  background: #f9fcff;
+  background: #fafcfd;
 }
 
 .el-table__body tr:hover > td.el-table__cell {
-  background: #eef6ff !important;
+  background: #f1f8fb !important;
 }
 
 .el-table__empty-block {
@@ -370,17 +412,13 @@ body {
 }
 
 .el-table__empty-text {
-  color: #9aabc0;
-}
-
-.el-table::before {
-  background-color: #e9f1fb;
+  color: #9aafb9;
 }
 
 /* 加载 */
 .el-loading-mask {
-  background-color: rgba(255, 255, 255, 0.78);
-  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
 }
 
 .el-loading-spinner .path {
@@ -391,7 +429,7 @@ body {
 .el-pagination {
   padding: 6px 0;
   font-weight: 500;
-  color: #5c7390;
+  color: #5f7986;
 }
 
 .el-pagination.is-background .btn-next,
@@ -401,24 +439,24 @@ body {
   height: 32px;
   line-height: 32px;
   margin: 0 3px;
-  border-radius: 8px;
-  background: #f2f7ff;
-  color: #506a89;
+  border-radius: 6px;
+  background: #eef5f8;
+  color: #587280;
 }
 
 .el-pagination.is-background .el-pager li:not(.disabled).active {
-  background: linear-gradient(135deg, #3d8bfd 0%, #2468e6 100%);
-  box-shadow: 0 4px 10px rgba(47, 124, 246, 0.24);
+  background: #5d9db7;
+  box-shadow: 0 3px 10px rgba(93, 157, 183, 0.24);
   color: #fff;
 }
 
 .el-pagination.is-background .el-pager li:not(.disabled):hover {
-  color: var(--his-primary);
+  color: var(--his-primary-deep);
 }
 
 .el-pagination__total,
 .el-pagination__jump {
-  color: #7187a1;
+  color: #7d95a1;
 }
 
 /* 标签 */
@@ -426,7 +464,7 @@ body {
   height: 24px;
   padding: 0 10px;
   line-height: 22px;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 500;
 }
 
@@ -437,109 +475,197 @@ body {
 }
 
 .el-tag--success {
-  color: #0f8e82;
-  background: #e7fbf7;
-  border-color: #b9f0e7;
+  color: #587e6e;
+  background: #edf5f1;
+  border-color: #c5d8ce;
 }
 
 .el-tag--warning {
-  color: #b87416;
-  background: #fff6e8;
-  border-color: #ffe0b8;
+  color: #98774f;
+  background: #fbf5ec;
+  border-color: #e2d1ba;
 }
 
 .el-tag--danger {
-  color: #cf4444;
-  background: #fff0f0;
-  border-color: #ffd1d1;
+  color: #9d615e;
+  background: #faf0ef;
+  border-color: #e4c7c5;
 }
 
 .el-tag--info {
-  color: #647b96;
-  background: #f0f5fb;
-  border-color: #dbe7f5;
+  color: #5c7684;
+  background: #eef5f8;
+  border-color: #d5e5ed;
+}
+
+.el-tag--primary {
+  color: #3f7f99;
+  background: #eaf4f8;
+  border-color: #c5dce7;
 }
 
 /* 弹窗 */
 .el-dialog {
   overflow: hidden;
-  border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(16, 42, 77, 0.22);
+  border-radius: 12px;
+  border: 1px solid #e0ecf1;
+  background: #ffffff;
+  box-shadow: 0 22px 60px rgba(42, 84, 102, 0.16);
 }
 
 .el-dialog__header {
   padding: 20px 24px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  border-bottom: 1px solid #edf3fb;
+  background: #f8fbfc;
+  border-bottom: 1px solid #ebf2f5;
 }
 
 .el-dialog__title {
   color: var(--his-ink);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .el-dialog__body {
   padding: 20px 24px;
   color: var(--his-text);
+  background: #ffffff;
 }
 
 .el-dialog__footer {
   padding: 14px 24px 20px;
-  background: #fbfdff;
-  border-top: 1px solid #edf3fb;
+  background: #fbfdfe;
+  border-top: 1px solid #edf3f6;
 }
 
 .el-message-box {
-  border-radius: 14px;
-  border: none;
-  box-shadow: 0 20px 50px rgba(16, 42, 77, 0.2);
+  border: 1px solid #e0ecf1;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(42, 84, 102, 0.16);
+}
+
+.el-message-box__title {
+  color: var(--his-ink);
+  font-weight: 600;
 }
 
 .el-message {
-  border-radius: 10px;
+  border-radius: 8px;
   border-width: 1px;
-  box-shadow: 0 8px 24px rgba(23, 50, 77, 0.1);
+  box-shadow: 0 8px 24px rgba(42, 84, 102, 0.08);
+}
+
+.el-message--success {
+  background: #eef6f2;
+  border-color: #c6dbd0;
+}
+
+.el-message--success .el-message__content {
+  color: #53796a;
+}
+
+.el-message--info {
+  background: #eef6f9;
+  border-color: #cfe2ea;
+}
+
+.el-message--info .el-message__content {
+  color: #527585;
+}
+
+.el-message--warning {
+  background: #fbf5ec;
+  border-color: #e5d4bd;
+}
+
+.el-message--warning .el-message__content {
+  color: #94744e;
+}
+
+.el-message--error {
+  background: #fbf1f0;
+  border-color: #e6cac8;
+}
+
+.el-message--error .el-message__content {
+  color: #9d615e;
 }
 
 /* 提示与分割线 */
 .el-alert {
-  border-radius: 10px;
+  border-radius: 8px;
+}
+
+.el-alert--info.is-light {
+  color: #4e7282;
+  background: #eef6f9;
+  border: 1px solid #d6e7ee;
+}
+
+.el-alert--warning.is-light {
+  color: #8d6f4b;
+  background: #fbf5ec;
+  border: 1px solid #e5d6c2;
+}
+
+.el-alert--success.is-light {
+  color: #557b6b;
+  background: #eef6f2;
+  border: 1px solid #cbdcd2;
+}
+
+.el-alert--error.is-light {
+  color: #965d5a;
+  background: #fbf1f0;
+  border: 1px solid #e7cbc9;
+}
+
+.el-alert__title {
+  font-size: 13px;
 }
 
 .el-divider__text {
-  color: #3f6fae;
+  color: #4c7384;
   font-size: 13px;
   font-weight: 600;
-  background: #fff;
+  background: #ffffff;
 }
 
 .el-divider--horizontal {
-  border-top-color: #e5eef9;
+  border-top-color: #e4eef3;
 }
 
 /* 下拉菜单 */
 .el-select-dropdown,
 .el-picker-panel,
 .el-dropdown-menu {
-  border: 1px solid #e0ebf8;
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(23, 50, 77, 0.14);
+  border: 1px solid #e1edf2;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(42, 84, 102, 0.12);
+}
+
+.el-select-dropdown__item {
+  color: #4b6572;
 }
 
 .el-select-dropdown__item.selected {
-  color: var(--his-primary);
+  color: var(--his-primary-deep);
   font-weight: 600;
 }
 
 .el-select-dropdown__item.hover,
 .el-select-dropdown__item:hover {
-  background: #f2f7ff;
+  background: #f1f8fb;
+}
+
+.el-dropdown-menu__item {
+  color: #4b6572;
 }
 
 .el-dropdown-menu__item:not(.is-disabled):hover {
-  color: var(--his-primary);
-  background: #f2f7ff;
+  color: var(--his-primary-deep);
+  background: #f1f8fb;
 }
 
 /* 统计卡片（医生站 / 医技模块） */
@@ -554,42 +680,43 @@ body {
   position: relative;
   overflow: hidden;
   width: 210px;
-  border: 1px solid #e2edf9;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #ffffff 0%, #f2f8ff 100%);
-  box-shadow: 0 8px 22px rgba(47, 124, 246, 0.08);
+  border: 1px solid #e0ecf1;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ffffff 0%, #f2f9fb 100%);
+  box-shadow: 0 8px 22px rgba(93, 157, 183, 0.07);
 }
 
 .stat-row .el-card.stat-card::after {
   content: "";
   position: absolute;
-  top: -28px;
-  right: -28px;
-  width: 86px;
-  height: 86px;
+  top: -30px;
+  right: -30px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(47, 124, 246, 0.16) 0%, rgba(47, 124, 246, 0) 70%);
+  background: radial-gradient(circle, rgba(117, 176, 199, 0.18) 0%, rgba(117, 176, 199, 0) 70%);
 }
 
 .stat-row .el-card.stat-card:nth-child(2)::after {
-  background: radial-gradient(circle, rgba(20, 184, 166, 0.18) 0%, rgba(20, 184, 166, 0) 70%);
+  background: radial-gradient(circle, rgba(134, 169, 154, 0.2) 0%, rgba(134, 169, 154, 0) 70%);
 }
 
 .stat-num {
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
+  color: #3b829f !important;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
 }
 
 .stat-label {
-  color: #7288a4;
-  font-size: 13px;
+  color: #7a929e;
+  font-size: 12.5px;
   font-weight: 500;
 }
 
 .stat-tip-card {
-  background: linear-gradient(135deg, #f6fbff 0%, #f1fbf8 100%) !important;
-  border-color: #dceff2 !important;
+  background: linear-gradient(135deg, #f5fafc 0%, #f1f8f5 100%) !important;
+  border-color: #dfecef !important;
 }
 
 .stat-tip-card::after {
@@ -597,41 +724,42 @@ body {
 }
 
 .stat-tip {
-  color: #55728c;
+  color: #587480;
+  font-size: 13px;
   line-height: 1.9;
 }
 
 /* 患者信息条 */
 .patient-info {
-  border-radius: 12px;
-  background: linear-gradient(135deg, #f4f9ff 0%, #f1fbf9 100%);
-  border-color: #d7ebf8;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #eef7fa 0%, #f1f8f5 100%);
+  border-color: #dcebf0;
 }
 
 /* 患者选择条 */
 .patient-bar-card {
-  border-radius: 14px !important;
-  background: linear-gradient(135deg, #ffffff 0%, #f6fbff 100%);
-  box-shadow: 0 6px 18px rgba(31, 95, 214, 0.07) !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  box-shadow: var(--his-shadow) !important;
 }
 
 .patient-bar .label {
-  color: #315e9f !important;
+  color: #3b7f9b !important;
 }
 
 /* 通用辅助 */
 .money,
 .total-amount {
-  color: #e65b4f;
+  color: #b06f68;
   font-weight: 700;
 }
 
 .quota-text b {
-  color: var(--his-primary);
+  color: var(--his-primary-deep);
 }
 
 .el-empty__description p {
-  color: #8fa2b8;
+  color: #9aafb9;
 }
 
 @media (max-width: 768px) {
