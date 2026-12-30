@@ -45,7 +45,7 @@
       </el-form>
 
       <!-- 申请/患者录入/结果录入：患者维度列表 -->
-      <el-table v-if="mode !== 'manage'" v-loading="loading" :data="list" border stripe style="width: 100%">
+      <el-table v-if="mode !== 'manage'" v-loading="loading" :data="list" border stripe :empty-text="emptyText" style="width: 100%">
         <el-table-column prop="case_number" label="病历号" width="120" />
         <el-table-column prop="real_name" label="姓名" width="100" />
         <el-table-column prop="gender" label="性别" width="65" align="center" />
@@ -316,6 +316,12 @@ export default {
       if (this.mode === 'patient') return '选择已缴费患者，为其登记执行的' + this.type + '项目和执行医生'
       if (this.mode === 'input') return '执行完成、等待录入结果的' + this.type + '患者'
       return '按病历号、姓名、状态查询全部' + this.type + '申请单'
+    },
+    emptyText () {
+      if (this.mode === 'apply') return '暂无已缴费且等待执行的' + this.type + '患者；医生开立申请后需先到收费窗口缴费，缴费成功后会自动出现在这里'
+      if (this.mode === 'patient') return '暂无待录入的已缴费' + this.type + '患者'
+      if (this.mode === 'input') return '暂无执行完成、等待录入结果的' + this.type + '患者'
+      return '暂无数据'
     },
     patientPath () {
       if (this.type === '检查') return '/check-patient'

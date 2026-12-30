@@ -1,5 +1,44 @@
 <template>
   <div class="page-card">
+    <el-card v-if="mode === 'charge'" shadow="never" class="pending-card">
+      <div slot="header" class="card-header">
+        <span class="card-title">待缴费患者</span>
+        <span class="card-tip">医生新开立的检查、检验、处置和处方会自动出现在这里（每 3 秒同步）</span>
+        <el-button size="mini" icon="el-icon-refresh" :loading="pendingLoading" class="pending-refresh" @click="loadPendingPatients(false)">刷新</el-button>
+      </div>
+      <el-table
+        v-loading="pendingLoading"
+        :data="pendingPatients"
+        border
+        stripe
+        size="mini"
+        max-height="80"
+        empty-text="暂无待缴费患者；医生开立申请或处方后会自动出现在这里"
+        style="width: 100%"
+      >
+        <el-table-column prop="case_number" label="病历号" width="115" />
+        <el-table-column prop="real_name" label="姓名" width="95" />
+        <el-table-column prop="dept_name" label="科室" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="employee_name" label="接诊医生" width="95" />
+        <el-table-column prop="item_count" label="待缴项数" width="85" align="center" />
+        <el-table-column label="合计金额" width="105" align="right">
+          <template slot-scope="scope">¥{{ formatMoney(scope.row.total_amount) }}</template>
+        </el-table-column>
+        <el-table-column label="最近开立" width="155" align="center">
+          <template slot-scope="scope">{{ formatTime(scope.row.last_create_time) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="125" align="center">
+          <template slot-scope="scope">
+            <el-button
+              size="mini"
+              :type="activeQuery && activeQuery.register_id && String(activeQuery.register_id) === String(scope.row.register_id) ? 'success' : 'primary'"
+              @click="openPendingPatient(scope.row)"
+            >查看并缴费</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
     <el-card shadow="never">
       <div slot="header" class="card-header">
         <span class="card-title">{{ title }}</span>
@@ -36,7 +75,7 @@
         :data="requestList"
         border
         stripe
-        max-height="450"
+        max-height="240"
         :empty-text="emptyText"
         style="width: 100%"
         @selection-change="handleSelectionChange"
@@ -118,7 +157,11 @@ export default {
       multipleSelection: [],
       pollTimer: null,
       activeQuery: null,
-      lastSignature: ''
+      lastSignature: '',
+      pendingPatients: [],
+      pendingLoading: false,
+      pendingTimer: null,
+      pendingLoadedOnce: false
     }
   },
   computed: {
@@ -154,9 +197,26 @@ export default {
   },
   mounted () {
     window.addEventListener('focus', this.refreshOnFocus)
+    if (this.mode === 'charge') {
+      this.loadPendingPatients(false)
+      this.pendingTimer = setInterval(() => {
+        if (document.visibilityState !== 'hidden') this.loadPendingPatients(true)
+      }, 3000)
+    } else if (this.mode === 'all') {
+      const routeId = this.$route && this.$route.query ? this.$route.query.register_id : ''
+      const currentId = routeId || sessionStorage.getItem('currentRegisterId') || ''
+      if (currentId) {
+        this.activeQuery = { register_id: currentId }
+        this.fetchPatient(this.activeQuery, false)
+      }
+    }
   },
   beforeDestroy () {
     this.stopPolling()
+    if (this.pendingTimer) {
+      clearInterval(this.pendingTimer)
+      this.pendingTimer = null
+    }
     window.removeEventListener('focus', this.refreshOnFocus)
   },
   methods: {
@@ -174,14 +234,18 @@ export default {
         this.$message.warning('请输入病历号或患者姓名')
         return
       }
-      const params = isSilent && this.activeQuery
-        ? this.activeQuery
-        : { case_number: this.query.case_number, real_name: this.query.real_name }
-      if (!params.case_number && !params.real_name) return
-      if (!isSilent) {
-        this.loading = true
-        this.activeQuery = { case_number: params.case_number, real_name: params.real_name }
+      if (isSilent) {
+        if (!this.activeQuery) return
+        this.fetchPatient(this.activeQuery, true)
+        return
       }
+      const params = { case_number: this.query.case_number, real_name: this.query.real_name }
+      this.activeQuery = Object.assign({}, params)
+      this.fetchPatient(params, false)
+    },
+    fetchPatient (params, isSilent) {
+      if (!params || (!params.register_id && !params.case_number && !params.real_name)) return
+      if (!isSilent) this.loading = true
       this.$http.get(OUT_URL + this.searchUrl, { params }).then(resp => {
         const data = resp.data || {}
         const registMap = data.registMap || {}
@@ -199,6 +263,12 @@ export default {
           if (!isSilent) this.$message.info('未查询到该患者的挂号记录')
           return
         }
+        if (!isSilent && params.register_id) {
+          this.query = {
+            case_number: registMap.case_number || '',
+            real_name: registMap.real_name || ''
+          }
+        }
         if (this.mode === 'charge' && requestList.length > 0) {
           this.$nextTick(() => {
             if (this.$refs.requestTable) this.$refs.requestTable.toggleAllSelection()
@@ -210,6 +280,30 @@ export default {
       }).finally(() => {
         if (!isSilent) this.loading = false
       })
+    },
+    loadPendingPatients (silent) {
+      if (!silent) this.pendingLoading = true
+      this.$http.get(OUT_URL + '/getPendingChargePatients').then(resp => {
+        const rows = resp.data || []
+        this.pendingPatients = rows
+        if (!this.activeQuery && !this.pendingLoadedOnce) {
+          this.pendingLoadedOnce = true
+          if (rows.length > 0) this.openPendingPatient(rows[0])
+        }
+      }).catch(() => {
+        if (!silent) this.$message.error('加载待缴费患者失败，请确认 8092 后端已启动')
+      }).finally(() => {
+        if (!silent) this.pendingLoading = false
+      })
+    },
+    openPendingPatient (row) {
+      if (!row || !row.register_id) return
+      this.activeQuery = { register_id: row.register_id }
+      this.query = {
+        case_number: row.case_number || '',
+        real_name: row.real_name || ''
+      }
+      this.fetchPatient(this.activeQuery, false)
     },
     refreshNow () {
       if (!this.activeQuery) {
@@ -231,6 +325,7 @@ export default {
       }
     },
     refreshOnFocus () {
+      if (this.mode === 'charge') this.loadPendingPatients(true)
       if (this.activeQuery) this.searchPatient(true)
     },
     handleReset () {
@@ -268,7 +363,19 @@ export default {
           this.$message.error(data.msg || actionName + '失败')
         } else {
           this.$message.success(data.msg || actionName + '成功')
-          this.searchPatient()
+          if (this.mode === 'charge') {
+            this.stopPolling()
+            this.activeQuery = null
+            this.lastSignature = ''
+            this.pendingLoadedOnce = false
+            this.registMap = {}
+            this.requestList = []
+            this.multipleSelection = []
+            this.query = { case_number: '', real_name: '' }
+            this.loadPendingPatients(true)
+          } else {
+            this.searchPatient()
+          }
         }
       }).catch(error => {
         if (error !== 'cancel' && error !== 'close') {
@@ -290,6 +397,13 @@ export default {
   display: flex;
   align-items: baseline;
   gap: 12px;
+}
+.pending-card {
+  margin-bottom: 16px;
+}
+.pending-refresh {
+  margin-left: auto;
+  align-self: center;
 }
 .card-title {
   font-size: 17px;
