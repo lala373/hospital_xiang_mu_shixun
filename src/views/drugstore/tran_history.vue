@@ -88,11 +88,8 @@ export default {
       query: { case_number: '', real_name: '', drug_state: '' },
       dateRange: null,
       stateOptions: [
-        { value: '1', label: '已开立' },
-        { value: '2', label: '已缴费' },
-        { value: '3', label: '已发药' },
-        { value: '4', label: '已退药' },
-        { value: '5', label: '已退费' }
+        { value: '未发药', label: '未发药' },
+        { value: '已发药', label: '已发药' }
       ],
       list: [],
       page: { nowPageNumber: 1, pageSize: 10, total: 0 }
@@ -109,12 +106,12 @@ export default {
       return String(value).substring(0, 10)
     },
     drugStateText (state) {
-      const map = { 1: '已开立', 2: '已缴费', 3: '已发药', 4: '已退药', 5: '已退费' }
-      return map[Number(state)] || '未知'
+      if (state === '已发药') return '已发药'
+      if (String(state) === '3') return '已发药'
+      return '未发药'
     },
     drugStateTag (state) {
-      const map = { 1: 'warning', 2: '', 3: 'success', 4: 'danger', 5: 'danger' }
-      return map[Number(state)] || 'info'
+      return (state === '已发药' || String(state) === '3') ? 'success' : 'warning'
     },
     loadList () {
       this.loading = true

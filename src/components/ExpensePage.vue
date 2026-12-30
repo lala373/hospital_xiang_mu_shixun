@@ -1,44 +1,5 @@
 <template>
   <div class="page-card">
-    <el-card v-if="mode === 'charge'" shadow="never" class="pending-card">
-      <div slot="header" class="card-header">
-        <span class="card-title">待缴费患者</span>
-        <span class="card-tip">医生新开立的检查、检验、处置和处方会自动出现在这里（每 3 秒同步）</span>
-        <el-button size="mini" icon="el-icon-refresh" :loading="pendingLoading" class="pending-refresh" @click="loadPendingPatients(false)">刷新</el-button>
-      </div>
-      <el-table
-        v-loading="pendingLoading"
-        :data="pendingPatients"
-        border
-        stripe
-        size="mini"
-        max-height="80"
-        empty-text="暂无待缴费患者；医生开立申请或处方后会自动出现在这里"
-        style="width: 100%"
-      >
-        <el-table-column prop="case_number" label="病历号" width="115" />
-        <el-table-column prop="real_name" label="姓名" width="95" />
-        <el-table-column prop="dept_name" label="科室" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="employee_name" label="接诊医生" width="95" />
-        <el-table-column prop="item_count" label="待缴项数" width="85" align="center" />
-        <el-table-column label="合计金额" width="105" align="right">
-          <template slot-scope="scope">¥{{ formatMoney(scope.row.total_amount) }}</template>
-        </el-table-column>
-        <el-table-column label="最近开立" width="155" align="center">
-          <template slot-scope="scope">{{ formatTime(scope.row.last_create_time) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="125" align="center">
-          <template slot-scope="scope">
-            <el-button
-              size="mini"
-              :type="activeQuery && activeQuery.register_id && String(activeQuery.register_id) === String(scope.row.register_id) ? 'success' : 'primary'"
-              @click="openPendingPatient(scope.row)"
-            >查看并缴费</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </el-card>
-
     <el-card shadow="never">
       <div slot="header" class="card-header">
         <span class="card-title">{{ title }}</span>
@@ -46,6 +7,27 @@
       </div>
 
       <el-form :inline="true" :model="query" size="small" class="search-form">
+        <el-form-item v-if="mode === 'charge'" label="待缴费患者">
+          <el-select
+            v-model="selectedRegisterId"
+            filterable
+            clearable
+            placeholder="请选择待缴费患者（每 3 秒自动同步）"
+            style="width: 370px"
+            @change="handlePendingSelect"
+          >
+            <el-option
+              v-for="row in pendingPatients"
+              :key="row.register_id"
+              :label="pendingLabel(row)"
+              :value="row.register_id"
+            >
+              <span>{{ row.case_number }} {{ row.real_name }}</span>
+              <span style="float: right; color: #909399; font-size: 12px">{{ row.item_count }} 项 · ¥{{ formatMoney(row.total_amount) }}</span>
+            </el-option>
+          </el-select>
+          <el-button type="text" icon="el-icon-refresh" :loading="pendingLoading" style="margin-left: 4px" @click="loadPendingPatients(false)">刷新</el-button>
+        </el-form-item>
         <el-form-item label="病历号">
           <el-input v-model.trim="query.case_number" placeholder="请输入病历号" clearable @keyup.enter.native="searchPatient" />
         </el-form-item>
@@ -75,7 +57,7 @@
         :data="requestList"
         border
         stripe
-        max-height="240"
+        max-height="380"
         :empty-text="emptyText"
         style="width: 100%"
         @selection-change="handleSelectionChange"
@@ -158,6 +140,7 @@ export default {
       pollTimer: null,
       activeQuery: null,
       lastSignature: '',
+      selectedRegisterId: null,
       pendingPatients: [],
       pendingLoading: false,
       pendingTimer: null,
@@ -171,7 +154,7 @@ export default {
       return '费用记录查询'
     },
     tip () {
-      if (this.mode === 'charge') return '查询患者已开立且尚未缴费的检查、检验、处置和药品项目；列表自动同步，勾选后点击“缴费”'
+      if (this.mode === 'charge') return '从下拉框选择待缴费患者（每 3 秒自动同步）；勾选项目后点击“缴费”'
       if (this.mode === 'refund') return '查询已缴费且尚未执行的项目，可勾选办理退费'
       return '按患者查询全部历史与当前费用项目及状态'
     },
@@ -240,6 +223,7 @@ export default {
         return
       }
       const params = { case_number: this.query.case_number, real_name: this.query.real_name }
+      this.selectedRegisterId = null
       this.activeQuery = Object.assign({}, params)
       this.fetchPatient(params, false)
     },
@@ -296,8 +280,20 @@ export default {
         if (!silent) this.pendingLoading = false
       })
     },
+    pendingLabel (row) {
+      return row.case_number + ' ' + row.real_name + '（' + (row.dept_name || '-') + ' / ' + row.item_count + '项 / ¥' + this.formatMoney(row.total_amount) + '）'
+    },
+    handlePendingSelect (registerId) {
+      if (!registerId) {
+        this.handleReset()
+        return
+      }
+      const row = this.pendingPatients.find(item => String(item.register_id) === String(registerId))
+      if (row) this.openPendingPatient(row)
+    },
     openPendingPatient (row) {
       if (!row || !row.register_id) return
+      this.selectedRegisterId = row.register_id
       this.activeQuery = { register_id: row.register_id }
       this.query = {
         case_number: row.case_number || '',
@@ -331,6 +327,7 @@ export default {
     handleReset () {
       this.stopPolling()
       this.activeQuery = null
+      this.selectedRegisterId = null
       this.lastSignature = ''
       this.query = { case_number: '', real_name: '' }
       this.registMap = {}
@@ -366,6 +363,7 @@ export default {
           if (this.mode === 'charge') {
             this.stopPolling()
             this.activeQuery = null
+            this.selectedRegisterId = null
             this.lastSignature = ''
             this.pendingLoadedOnce = false
             this.registMap = {}
@@ -397,13 +395,6 @@ export default {
   display: flex;
   align-items: baseline;
   gap: 12px;
-}
-.pending-card {
-  margin-bottom: 16px;
-}
-.pending-refresh {
-  margin-left: auto;
-  align-self: center;
 }
 .card-title {
   font-size: 17px;
