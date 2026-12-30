@@ -47,6 +47,9 @@ import DrugStorage from '../views/drugstore/drug_storage.vue'
 import RefundMedicine from '../views/drugstore/refund_medicine.vue'
 import TranHistory from '../views/drugstore/tran_history.vue'
 
+// 超级管理员
+import AdminOnDutyDoctors from '../views/admin/on_duty_doctors.vue'
+
 Vue.use(Router)
 
 export default new Router({
@@ -150,6 +153,18 @@ export default new Router({
         { path: '/drug-storage', name: '药库查询', component: DrugStorage, meta: { isLogin: true } },
         { path: '/refund_medicine', name: '门诊退药', component: RefundMedicine, meta: { isLogin: true } },
         { path: '/tran-history', name: '药房交易记录', component: TranHistory, meta: { isLogin: true } }
+      ]
+    },
+
+    {
+      path: '/admin',
+      name: '超级管理员',
+      iconCls: 'el-icon-s-custom',
+      meta: { type: 'root' },
+      component: Layout,
+      redirect: '/admin-onduty',
+      children: [
+        { path: '/admin-onduty', name: '医生坐诊', component: AdminOnDutyDoctors, meta: { isLogin: true, rootOnly: true, title: '医生坐诊' } }
       ]
     }
   ]

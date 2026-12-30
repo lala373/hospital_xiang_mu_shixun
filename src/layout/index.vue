@@ -107,7 +107,7 @@ export default {
     },
     roleLabel () {
       const map = {
-        root: '系统管理员',
+        root: '超级管理员',
         财务: '挂号收费',
         门诊: '门诊医生',
         检查: '检查技师',

@@ -256,7 +256,8 @@ export default {
       depts: [],
       emps: [],
       execDeptId: null,
-      execEmpId: null
+      execEmpId: null,
+      timer: null
     }
   },
   computed: {
@@ -311,7 +312,7 @@ export default {
       return this.type + (modeLabel[this.mode] || '')
     },
     tipText () {
-      if (this.mode === 'apply') return '当天已缴费且等待执行的' + this.type + '患者'
+      if (this.mode === 'apply') return '当天已缴费且等待执行的' + this.type + '患者（每 4 秒自动同步最新缴费结果）'
       if (this.mode === 'patient') return '选择已缴费患者，为其登记执行的' + this.type + '项目和执行医生'
       if (this.mode === 'input') return '执行完成、等待录入结果的' + this.type + '患者'
       return '按病历号、姓名、状态查询全部' + this.type + '申请单'
@@ -337,13 +338,32 @@ export default {
         }
       }
     })
+    if (this.mode === 'apply') {
+      this.timer = setInterval(() => {
+        if (!this.dialogVisible && !this.loading && document.visibilityState !== 'hidden') {
+          this.loadList(true)
+        }
+      }, 4000)
+    }
+    window.addEventListener('focus', this.refreshOnFocus)
+  },
+  beforeDestroy () {
+    if (this.timer) {
+      clearInterval(this.timer)
+      this.timer = null
+    }
+    window.removeEventListener('focus', this.refreshOnFocus)
   },
   methods: {
     formatTime,
     formatMoney,
     orderStateTag,
-    loadList () {
-      this.loading = true
+    refreshOnFocus () {
+      if (!this.dialogVisible) this.loadList(true)
+    },
+    loadList (silent) {
+      const isSilent = silent === true
+      if (!isSilent) this.loading = true
       const params = {
         case_number: this.query.case_number,
         real_name: this.query.real_name,
@@ -390,9 +410,9 @@ export default {
           }
         }
       }).catch(() => {
-        this.$message.error('加载' + this.type + '列表失败，请确认 8092 后端已启动')
+        if (!isSilent) this.$message.error('加载' + this.type + '列表失败，请确认 8092 后端已启动')
       }).finally(() => {
-        this.loading = false
+        if (!isSilent) this.loading = false
         if (this.mode === 'apply') {
           this.loadFinishCount()
         }

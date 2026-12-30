@@ -15,7 +15,8 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" @click="searchPatient">查询患者</el-button>
-          <el-button icon="el-icon-refresh" @click="handleReset">重置</el-button>
+          <el-button icon="el-icon-refresh" :disabled="!registMap || !registMap.id" @click="refreshNow">刷新</el-button>
+          <el-button icon="el-icon-refresh-left" @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
 
@@ -30,10 +31,13 @@
       </div>
 
       <el-table
+        ref="requestTable"
         v-loading="loading"
         :data="requestList"
         border
         stripe
+        max-height="450"
+        :empty-text="emptyText"
         style="width: 100%"
         @selection-change="handleSelectionChange"
       >
@@ -71,9 +75,12 @@
       </div>
 
       <div v-if="mode !== 'all'" class="footer-bar">
-        <span>已选择 <b>{{ multipleSelection.length }}</b> 项，合计：
-          <span class="total-amount">¥{{ selectedAmount.toFixed(2) }}</span>
-        </span>
+        <div class="footer-summary">
+          <span>已选择 <b>{{ multipleSelection.length }}</b> 项，合计：
+            <span class="total-amount">¥{{ selectedAmount.toFixed(2) }}</span>
+          </span>
+          <span class="sync-tip"><i class="el-icon-refresh"></i> 每 3 秒自动同步最新单据</span>
+        </div>
         <el-button
           :type="mode === 'charge' ? 'primary' : 'warning'"
           :loading="actionLoading"
@@ -108,7 +115,10 @@ export default {
       },
       registMap: {},
       requestList: [],
-      multipleSelection: []
+      multipleSelection: [],
+      pollTimer: null,
+      activeQuery: null,
+      lastSignature: ''
     }
   },
   computed: {
@@ -118,9 +128,14 @@ export default {
       return '费用记录查询'
     },
     tip () {
-      if (this.mode === 'charge') return '查询患者已开立且尚未缴费的检查、检验、处置和药品项目'
+      if (this.mode === 'charge') return '查询患者已开立且尚未缴费的检查、检验、处置和药品项目；列表自动同步，勾选后点击“缴费”'
       if (this.mode === 'refund') return '查询已缴费且尚未执行的项目，可勾选办理退费'
       return '按患者查询全部历史与当前费用项目及状态'
+    },
+    emptyText () {
+      if (this.mode === 'charge') return '当前患者暂无待缴费项目；医生开立申请或处方后会自动出现在这里'
+      if (this.mode === 'refund') return '当前患者暂无可退费项目'
+      return '暂无费用记录'
     },
     searchUrl () {
       if (this.mode === 'charge') return '/searchExpenseChargePatient'
@@ -128,7 +143,7 @@ export default {
       return '/searchAllPricePatient'
     },
     actionText () {
-      return this.mode === 'charge' ? '收费' : '退费'
+      return this.mode === 'charge' ? '缴费' : '退费'
     },
     totalAmount () {
       return this.requestList.reduce((sum, row) => sum + this.rowAmount(row), 0)
@@ -136,6 +151,13 @@ export default {
     selectedAmount () {
       return this.multipleSelection.reduce((sum, row) => sum + this.rowAmount(row), 0)
     }
+  },
+  mounted () {
+    window.addEventListener('focus', this.refreshOnFocus)
+  },
+  beforeDestroy () {
+    this.stopPolling()
+    window.removeEventListener('focus', this.refreshOnFocus)
   },
   methods: {
     formatTime,
@@ -146,32 +168,75 @@ export default {
       const number = row.item_type === '药品' ? (Number(row.item_number) || 0) : 1
       return price * number
     },
-    searchPatient () {
-      if (!this.query.case_number && !this.query.real_name) {
+    searchPatient (silent) {
+      const isSilent = silent === true
+      if (!isSilent && !this.query.case_number && !this.query.real_name) {
         this.$message.warning('请输入病历号或患者姓名')
         return
       }
-      this.loading = true
-      this.$http.get(OUT_URL + this.searchUrl, {
-        params: {
-          case_number: this.query.case_number,
-          real_name: this.query.real_name
-        }
-      }).then(resp => {
+      const params = isSilent && this.activeQuery
+        ? this.activeQuery
+        : { case_number: this.query.case_number, real_name: this.query.real_name }
+      if (!params.case_number && !params.real_name) return
+      if (!isSilent) {
+        this.loading = true
+        this.activeQuery = { case_number: params.case_number, real_name: params.real_name }
+      }
+      this.$http.get(OUT_URL + this.searchUrl, { params }).then(resp => {
         const data = resp.data || {}
-        this.registMap = data.registMap || {}
-        this.requestList = data.requestList || []
+        const registMap = data.registMap || {}
+        const requestList = data.requestList || []
+        const signature = String(registMap.id || '') + '|' + requestList.map(row =>
+          [row.item_type, row.id, row.item_state, row.item_price, row.item_number].join(':')
+        ).join(',')
+        if (isSilent && signature === this.lastSignature) return
+        this.lastSignature = signature
+        this.registMap = registMap
+        this.requestList = requestList
         this.multipleSelection = []
-        if (!this.registMap.id) {
-          this.$message.info('未查询到该患者的挂号记录')
+        if (!registMap.id) {
+          this.stopPolling()
+          if (!isSilent) this.$message.info('未查询到该患者的挂号记录')
+          return
         }
+        if (this.mode === 'charge' && requestList.length > 0) {
+          this.$nextTick(() => {
+            if (this.$refs.requestTable) this.$refs.requestTable.toggleAllSelection()
+          })
+        }
+        if (!isSilent) this.startPolling()
       }).catch(() => {
-        this.$message.error('查询患者费用失败，请确认 8092 后端已启动')
+        if (!isSilent) this.$message.error('查询患者费用失败，请确认 8092 后端已启动')
       }).finally(() => {
-        this.loading = false
+        if (!isSilent) this.loading = false
       })
     },
+    refreshNow () {
+      if (!this.activeQuery) {
+        this.searchPatient(false)
+        return
+      }
+      this.searchPatient(true)
+    },
+    startPolling () {
+      this.stopPolling()
+      this.pollTimer = setInterval(() => {
+        if (this.activeQuery) this.searchPatient(true)
+      }, 3000)
+    },
+    stopPolling () {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer)
+        this.pollTimer = null
+      }
+    },
+    refreshOnFocus () {
+      if (this.activeQuery) this.searchPatient(true)
+    },
     handleReset () {
+      this.stopPolling()
+      this.activeQuery = null
+      this.lastSignature = ''
       this.query = { case_number: '', real_name: '' }
       this.registMap = {}
       this.requestList = []
@@ -259,15 +324,37 @@ export default {
   font-size: 16px;
 }
 .footer-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin-top: 16px;
   padding: 12px 16px;
-  background: #fafafa;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #d6e7ee;
+  border-radius: 8px;
+  box-shadow: 0 -4px 16px rgba(63, 127, 153, 0.08);
   font-size: 14px;
-  color: #606266;
+  color: #48616d;
+}
+.footer-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sync-tip {
+  color: #8aa0ab;
+  font-size: 12px;
+}
+.sync-tip i {
+  margin-right: 3px;
+  color: #5d9db7;
+}
+.footer-bar .el-button {
+  min-width: 130px;
+  font-weight: 600;
 }
 </style>

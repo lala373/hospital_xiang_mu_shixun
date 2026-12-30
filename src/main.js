@@ -6,6 +6,7 @@ import ElementUI from 'element-ui'
 import Axios from 'axios'
 import 'element-ui/lib/theme-chalk/index.css'
 import './styles/theme.css'
+import { getHomePath } from './utils'
 
 Vue.config.productionTip = false
 Vue.use(ElementUI)
@@ -22,8 +23,17 @@ router.beforeEach((to, from, next) => {
   const getFlag = sessionStorage.getItem('Flag')
   if (getFlag === 'isLogin') {
     store.state.isLogin = true
+    const loginUser = (() => {
+      try {
+        return JSON.parse(sessionStorage.getItem('loginUser') || '{}')
+      } catch (e) {
+        return {}
+      }
+    })()
     if (to.path === '/' || to.path === '/login') {
-      next({ path: '/home' })
+      next({ path: getHomePath(loginUser.dept_type) })
+    } else if (to.meta && to.meta.rootOnly && loginUser.dept_type !== 'root') {
+      next({ path: getHomePath(loginUser.dept_type) })
     } else {
       next()
     }

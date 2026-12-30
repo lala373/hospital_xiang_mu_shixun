@@ -32,7 +32,7 @@ export function getHomePath (deptType) {
       检验: '/inspection-apply',
       处置: '/disposal-apply',
       药房: '/give-medicine',
-      root: '/give-medicine'
+      root: '/admin-onduty'
   }
   return map[deptType] || '/give-medicine'
 }

@@ -44,8 +44,8 @@
         </div>
 
         <div class="brand-stats">
-          <div><b>06</b><span>业务角色</span></div>
-          <div><b>32</b><span>功能页面</span></div>
+          <div><b>07</b><span>业务角色</span></div>
+          <div><b>33</b><span>功能页面</span></div>
           <div><b>15</b><span>数据表</span></div>
         </div>
 
@@ -125,8 +125,8 @@
             <span class="demo-account">药房 / 123</span>
           </div>
           <div class="demo-item demo-item-wide" @click="fillDemo('root')">
-            <span class="demo-role">系统管理员</span>
-            <span class="demo-account">root / 123（全部菜单）</span>
+            <span class="demo-role">超级管理员</span>
+            <span class="demo-account">root / 123（全部菜单 + 坐诊看板）</span>
           </div>
         </div>
       </section>

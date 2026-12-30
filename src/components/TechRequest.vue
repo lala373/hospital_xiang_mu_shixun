@@ -11,10 +11,54 @@
       style="margin-bottom: 16px"
     />
 
+    <el-card v-if="registerId" shadow="never" style="margin-bottom: 16px">
+      <div slot="header" class="card-header">
+        <span class="card-title">当前患者已开立的{{ type }}申请（{{ existingList.length }}）</span>
+        <span class="card-tip">提交后即同步到挂号收费窗口；缴费后医技科室才能看到</span>
+        <el-button
+          size="mini"
+          icon="el-icon-refresh"
+          style="margin-left: auto"
+          :loading="existingLoading"
+          @click="loadExisting(false)"
+        >
+          刷新
+        </el-button>
+      </div>
+      <el-table
+        v-loading="existingLoading"
+        :data="existingList"
+        border
+        stripe
+        max-height="260"
+        empty-text="当前患者暂无已开立申请，请在下方选择项目提交"
+      >
+        <el-table-column prop="item_code" label="项目编码" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="item_name" label="项目名称" min-width="220" show-overflow-tooltip />
+        <el-table-column label="价格" width="90" align="right">
+          <template slot-scope="scope">¥{{ formatMoney(scope.row.item_price) }}</template>
+        </el-table-column>
+        <el-table-column label="说明" min-width="150" show-overflow-tooltip>
+          <template slot-scope="scope">{{ scope.row[fieldKeys.info] || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="部位" width="110" show-overflow-tooltip>
+          <template slot-scope="scope">{{ scope.row[fieldKeys.position] || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="95" align="center">
+          <template slot-scope="scope">
+            <el-tag size="mini" :type="orderStateTag(scope.row.item_state)">{{ scope.row.item_state }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="开立时间" width="155" align="center">
+          <template slot-scope="scope">{{ formatTime(scope.row.item_create_time) }}</template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
     <el-card shadow="never" style="margin-bottom: 16px">
       <div slot="header" class="card-header">
         <span class="card-title">{{ type }}项目检索</span>
-        <span class="card-tip">输入编码或名称检索医技项目（最多显示 20 条）</span>
+        <span class="card-tip">输入编码或名称检索医技项目（最多显示 20 条，最新添加的项目优先显示）</span>
       </div>
       <el-form :inline="true" :model="searchQuery" size="small" class="search-form">
         <el-form-item label="项目编码">
@@ -46,7 +90,7 @@
     <el-card shadow="never">
       <div slot="header" class="card-header">
         <span class="card-title">已选择的{{ type }}项目（{{ selectedList.length }}）</span>
-        <span class="card-tip">确认项目后填写申请信息并提交，提交后状态为“已开立”</span>
+        <span class="card-tip">确认项目后填写申请信息并提交，提交后状态为“已开立”并立即同步收费窗口</span>
       </div>
 
       <el-table :data="selectedList" border stripe empty-text="暂未选择项目，请从上方检索结果中添加">
@@ -88,7 +132,7 @@
 import qs from 'qs'
 import PhysicianPatientBar from './PhysicianPatientBar.vue'
 import physicianPage from '../mixins/physician-page'
-import { OUT_URL, formatMoney } from '../utils'
+import { OUT_URL, formatMoney, formatTime, orderStateTag } from '../utils'
 
 export default {
   name: 'TechRequest',
@@ -103,7 +147,11 @@ export default {
   data () {
     return {
       loading: false,
+      existingLoading: false,
       submitting: false,
+      existingList: [],
+      existingSignature: '',
+      pollTimer: null,
       searchQuery: { tech_code: '', tech_name: '' },
       searchList: [],
       selectedList: [],
@@ -120,6 +168,11 @@ export default {
       if (this.type === '检查') return '/addCheckRequest'
       if (this.type === '检验') return '/addInspectionRequest'
       return '/addDisposalRequest'
+    },
+    existingUrl () {
+      if (this.type === '检查') return '/getPatientItemByCheck'
+      if (this.type === '检验') return '/getPatientItemByInspection'
+      return '/getPatientItemByDisposal'
     },
     fieldLabels () {
       if (this.type === '检查') {
@@ -142,11 +195,50 @@ export default {
   },
   mounted () {
     this.search()
+    this.loadExisting(true)
+    this.pollTimer = setInterval(() => {
+      if (this.registerId && document.visibilityState !== 'hidden') {
+        this.loadExisting(true)
+      }
+    }, 4000)
+    window.addEventListener('focus', this.refreshOnFocus)
+  },
+  beforeDestroy () {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer)
+      this.pollTimer = null
+    }
+    window.removeEventListener('focus', this.refreshOnFocus)
   },
   methods: {
     formatMoney,
+    formatTime,
+    orderStateTag,
     afterPatientChange () {
-      // 切换患者不强制清空已选项目，由医生确认后手工提交
+      // 切换患者后保留已选项目，同时刷新该患者已提交的申请
+      this.loadExisting(false)
+    },
+    refreshOnFocus () {
+      if (this.registerId) this.loadExisting(true)
+    },
+    loadExisting (silent) {
+      if (!this.registerId) {
+        this.existingList = []
+        this.existingSignature = ''
+        return
+      }
+      if (silent !== true) this.existingLoading = true
+      this.$http.get(OUT_URL + this.existingUrl, { params: { register_id: this.registerId } }).then(resp => {
+        const rows = resp.data || []
+        const signature = rows.map(row => [row.id, row.item_state, row.item_name, row.item_create_time].join(':')).join(',')
+        if (silent === true && signature === this.existingSignature) return
+        this.existingSignature = signature
+        this.existingList = rows
+      }).catch(() => {
+        if (silent !== true) this.$message.error('加载已开立' + this.type + '申请失败')
+      }).finally(() => {
+        if (silent !== true) this.existingLoading = false
+      })
     },
     search () {
       this.loading = true
@@ -196,9 +288,10 @@ export default {
         if (data.status === 'error') {
           this.$message.error(data.msg || '提交失败')
         } else {
-          this.$message.success(data.msg || '保存成功')
+          this.$message.success((data.msg || '保存成功') + '，已同步到挂号收费窗口')
           this.selectedList = []
           this.form = { info: '', position: '', remark: '' }
+          this.loadExisting(false)
         }
       }).catch(() => {
         this.$message.error(this.type + '申请提交失败，请检查 8092 后端')
